@@ -6,13 +6,22 @@ if ! command -v git &> /dev/null; then
     exit 1
 fi
 
-# Clone omarchyy from repo
-echo "Clone Omarchy from repo..."
-if ! git clone https://www.github.com/basecamp/omarchy ../omarchy; then
-    echo "Error: Failed to clone Omarchy repo."
+# Clone or update omarchy repo
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OMARCHY_DIR="$SCRIPT_DIR/../omarchy"
+
+if [ -d "$OMARCHY_DIR/.git" ]; then
+    echo "Omarchy repo already exists, updating..."
+    git -C "$OMARCHY_DIR" fetch origin
+else
+    echo "Cloning Omarchy from repo..."
+    if ! git clone https://github.com/basecamp/omarchy "$OMARCHY_DIR"; then
+        echo "Error: Failed to clone Omarchy repo."
+        exit 1
+    fi
 fi
 
-echo "Successfully extracted omarchy archive."
+echo "Successfully prepared omarchy archive."
 
 # Check if yay is installed
 if ! command -v yay &> /dev/null; then
@@ -77,7 +86,11 @@ echo ""
 echo "Making adjustments to Omarchy install scripts to support CachyOS..."
 
 # Navigate to Omarchy install scripts
-cd ../omarchy
+cd "$OMARCHY_DIR"
+
+# master branch
+git fetch origin master
+git checkout master 2>/dev/null || git checkout -b master origin/master
 
 # Remove tldr installation to prevent conflict with tealdeer install.
 sed -i '/tldr/d' install/omarchy-base.packages
@@ -91,7 +104,7 @@ sed -i '/linux-cachyos/ ! s/pacman -Q linux/pacman -Q linux-cachyos/' bin/omarch
 sed -i '/run_logged \$OMARCHY_INSTALL\/preflight\/pacman\.sh/d' install/preflight/all.sh
 
 # Replace nvidia.sh with custom CachyOS 580xx Driver Logic
-cp ../bin/nvidia.sh install/config/hardware/nvidia.sh
+cp "$SCRIPT_DIR/nvidia.sh" install/config/hardware/nvidia.sh
 chmod +x install/config/hardware/nvidia.sh
 
 # Fix omarchy-ai-skill.sh symlink to be idempotent on re-runs
