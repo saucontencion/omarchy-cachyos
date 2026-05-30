@@ -1,5 +1,13 @@
 #!/bin/bash
 
+# Allow non-interactive sudo via SUDO_PASSWORD env var
+if [ -n "${SUDO_PASSWORD+x}" ]; then
+  echo "Using SUDO_PASSWORD for non-interactive sudo."
+  sudo() {
+    echo "$SUDO_PASSWORD" | command sudo -S "$@"
+  }
+fi
+
 # Check if git is installed
 if ! command -v git &> /dev/null; then
     echo "Error: git is not installed. Please install git before running this script."
@@ -69,16 +77,20 @@ if [ -f /etc/sddm.conf ]; then
     sudo rm /etc/sddm.conf
 fi
 
-# Prompt user for username
-echo ""
-echo "Please enter your username:"
-read -r OMARCHY_USER_NAME
+# Prompt user for username (default: empty)
+if [ -z "${OMARCHY_USER_NAME+x}" ]; then
+  echo ""
+  echo "Please enter your username:"
+  read -r OMARCHY_USER_NAME
+fi
 export OMARCHY_USER_NAME
 
-# Prompt user for email address
-echo ""
-echo "Please enter your email address:"
-read -r OMARCHY_USER_EMAIL
+# Prompt user for email address (default: empty)
+if [ -z "${OMARCHY_USER_EMAIL+x}" ]; then
+  echo ""
+  echo "Please enter your email address:"
+  read -r OMARCHY_USER_EMAIL
+fi
 export OMARCHY_USER_EMAIL
 
 # Make adjustments to Omarchy install scripts to support CachyOS
@@ -182,7 +194,7 @@ echo ""
 echo "The aboves script will modify your boot to start Omarchy's Hyprland desktop automatically." 
 echo ""
 echo "Press Enter to begin the installation of Omarchy..."
-read -r
+[ -z "${SUDO_PASSWORD+x}" ] && read -r
 
 # Run the modified install.sh script 
 chmod +x install.sh
